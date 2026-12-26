@@ -1,0 +1,43 @@
+services:
+  webui:
+    image: ghcr.io/open-webui/open-webui:v0.6.32
+    ports: ['8080:8080']
+    environment:
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?required}
+      WEBUI_AUTH: 'true'
+      ENABLE_OLLAMA_API: 'false'
+      OPENAI_API_BASE_URL: http://vllm:8000/v1
+      OPENAI_API_KEY: ${INFERENCE_KEY:?required}
+      VECTOR_DB: qdrant
+      QDRANT_URI: http://qdrant:6333
+      DATABASE_URL: ${WEBUI_DATABASE_URL:?required}
+    volumes: ['/workspace/open-webui:/app/backend/data']
+    restart: unless-stopped
+  vllm:
+    image: vllm/vllm-openai:v0.10.2
+    gpus: all
+    ipc: host
+    command: ['--model','${MODEL_ID:?required}','--revision','${MODEL_REVISION:?required}','--served-model-name','${MODEL_ALIAS:-local-model}','--max-model-len','${MODEL_CONTEXT:-8192}','--gpu-memory-utilization','0.90','--api-key','${INFERENCE_KEY:?required}']
+    volumes: ['/workspace/huggingface:/root/.cache/huggingface']
+    restart: unless-stopped
+  qdrant:
+    image: qdrant/qdrant:v1.15.4
+    volumes: ['/workspace/qdrant:/qdrant/storage']
+    restart: unless-stopped
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?required}
+    volumes: ['/workspace/postgres:/var/lib/postgresql/data']
+    restart: unless-stopped
+  n8n:
+    image: n8nio/n8n:1.112.0
+    environment:
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?required}
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: postgres
+      DB_POSTGRESDB_DATABASE: n8n
+      DB_POSTGRESDB_USER: ${N8N_DB_USER:?required}
+      DB_POSTGRESDB_PASSWORD: ${N8N_DB_PASSWORD:?required}
+    volumes: ['/workspace/n8n:/home/node/.n8n']
+    restart: unless-stopped
