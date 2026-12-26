@@ -23,6 +23,9 @@ jobs:
           docker run --rm --entrypoint /opt/webui/bin/pip openwebui-stack:ci check
           docker run --rm --entrypoint /opt/webui/bin/python openwebui-stack:ci -c 'import open_webui'
 
+      - name: Verify integrated services
+        run: |
+          docker run --rm --entrypoint bash openwebui-stack:ci -c 'set -e; qdrant --version; postgres_bin="$(pg_config --bindir)"; "$postgres_bin/postgres" --version; n8n --version; tesseract --version; pdftotext -v; bash -n /usr/local/bin/start-stack'
       - name: Publish candidate image
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
