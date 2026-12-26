@@ -1,0 +1,23 @@
+name: Container build
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate startup syntax
+        run: bash -n scripts/start.sh
+      - name: Build image
+        run: docker build -t openwebui-stack:ci .
+      - name: Check dependencies
+        run: |
+          docker run --rm --entrypoint python openwebui-stack:ci -c 'import torch, vllm; print(torch.__version__, vllm.__version__)'
+          docker run --rm --entrypoint /opt/webui/bin/pip openwebui-stack:ci check
+          docker run --rm --entrypoint /opt/webui/bin/python openwebui-stack:ci -c 'import open_webui'
